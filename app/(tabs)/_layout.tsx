@@ -1,26 +1,46 @@
-
 import { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
+import { Platform } from 'react-native';
 
-import { useClientOnlyValue } from '@/components/useClientOnlyValue';
-import { useColorScheme } from '@/components/useColorScheme';
-import Colors from '@/constants/Colors';
+import { Palette } from '@/constants/Colors';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme].tint,
-        headerShown: useClientOnlyValue(false, true),
+        tabBarActiveTintColor: Palette.primary,
+        tabBarInactiveTintColor: Palette.textMuted,
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: Palette.cardBorder,
+          borderTopWidth: 1,
+          height: Platform.OS === 'ios' ? 88 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+          paddingTop: 8,
+          ...Platform.select({
+            ios: {
+              shadowColor: '#2C072A',
+              shadowOffset: { width: 0, height: -4 },
+              shadowOpacity: 0.04,
+              shadowRadius: 10,
+            },
+            android: {
+              elevation: 4,
+            },
+            default: {},
+          }),
+        },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
           title: 'Home',
-          headerTitle: 'Campus Feed',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{
@@ -29,7 +49,7 @@ export default function TabLayout() {
                 web: 'home',
               }}
               tintColor={color}
-              size={24}
+              size={22}
             />
           ),
         }}
@@ -39,7 +59,6 @@ export default function TabLayout() {
         name="two"
         options={{
           title: 'My Reports',
-          headerTitle: 'My Reports',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{
@@ -48,36 +67,34 @@ export default function TabLayout() {
                 web: 'description',
               }}
               tintColor={color}
-              size={24}
+              size={22}
             />
           ),
         }}
       />
 
       <Tabs.Screen
-  name="map"
-  options={{
-    title: 'Map',
-    headerTitle: 'RVU Campus Map',
-    tabBarIcon: ({ color }) => (
-      <SymbolView
-        name={{
-          ios: 'map.fill',
-          android: 'map',
-          web: 'map',
+        name="map"
+        options={{
+          title: 'Map',
+          tabBarIcon: ({ color }) => (
+            <SymbolView
+              name={{
+                ios: 'map.fill',
+                android: 'map',
+                web: 'map',
+              }}
+              tintColor={color}
+              size={22}
+            />
+          ),
         }}
-        tintColor={color}
-        size={24}
       />
-    ),
-  }}
-/>
 
       <Tabs.Screen
         name="polls"
         options={{
           title: 'Polls',
-          headerTitle: 'Campus Polls',
           tabBarIcon: ({ color }) => (
             <SymbolView
               name={{
@@ -86,7 +103,7 @@ export default function TabLayout() {
                 web: 'poll',
               }}
               tintColor={color}
-              size={24}
+              size={22}
             />
           ),
         }}

@@ -1,36 +1,36 @@
-
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import MapView, { Callout, Marker } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Palette } from '@/constants/Colors';
 import { getBuildings } from '@/lib/services/buildings';
 import { subscribeToReports } from '@/lib/services/reports';
-import type {
-    CampusBuilding,
-    CampusReport,
-} from '@/types/models';
+import type { CampusBuilding, CampusReport } from '@/types/models';
 
 const CAMPUS_REGION = {
-  latitude: 12.9230,
-  longitude: 77.5000,
+  latitude: 12.923,
+  longitude: 77.5,
   latitudeDelta: 0.004,
   longitudeDelta: 0.004,
 };
 
 function formatStatus(status: string) {
-  return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) =>
-    letter.toUpperCase()
-  );
+  return status
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export default function CampusMapScreen() {
+  const insets = useSafeAreaInsets();
   const [buildings, setBuildings] = useState<CampusBuilding[]>([]);
   const [reports, setReports] = useState<CampusReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,11 +103,9 @@ export default function CampusMapScreen() {
           (item) => item.id === report.buildingId
         );
 
-        const latitude =
-          report.location?.latitude ?? building?.latitude;
+        const latitude = report.location?.latitude ?? building?.latitude;
 
-        const longitude =
-          report.location?.longitude ?? building?.longitude;
+        const longitude = report.location?.longitude ?? building?.longitude;
 
         if (
           typeof latitude !== 'number' ||
@@ -136,9 +134,10 @@ export default function CampusMapScreen() {
   }, [reports, buildings]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: Math.max(insets.top, 16) }]}>
+      {/* Top Header */}
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerTitleContainer}>
           <Text style={styles.heading}>Campus Map</Text>
           <Text style={styles.subtitle}>
             Explore RV University and campus reports
@@ -146,14 +145,18 @@ export default function CampusMapScreen() {
         </View>
 
         <Pressable
-          style={styles.reportButton}
+          style={({ pressed }) => [
+            styles.reportButton,
+            pressed && styles.buttonPressed,
+          ]}
           onPress={() => router.push('/create-report')}
         >
           <Text style={styles.reportButtonText}>+ Report</Text>
         </Pressable>
       </View>
 
-      <View style={styles.legend}>
+      {/* Map Legend */}
+      <View style={styles.legendContainer}>
         <View style={styles.legendItem}>
           <View style={styles.buildingDot} />
           <Text style={styles.legendText}>Buildings</Text>
@@ -167,10 +170,8 @@ export default function CampusMapScreen() {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#3457D5" />
-          <Text style={styles.loadingText}>
-            Loading campus map...
-          </Text>
+          <ActivityIndicator size="large" color={Palette.primary} />
+          <Text style={styles.loadingText}>Loading campus map...</Text>
         </View>
       ) : (
         <>
@@ -197,59 +198,51 @@ export default function CampusMapScreen() {
                     latitude: building.latitude,
                     longitude: building.longitude,
                   }}
-                  pinColor="#3457D5"
+                  pinColor={Palette.primary}
                   title={building.name}
                   description={building.description}
                 >
                   <Callout>
                     <View style={styles.callout}>
-                      <Text style={styles.calloutTitle}>
-                        {building.name}
-                      </Text>
+                      <Text style={styles.calloutTitle}>{building.name}</Text>
                       <Text style={styles.calloutDescription}>
                         {building.description}
                       </Text>
-                      <Text style={styles.calloutType}>
-                        Campus building
-                      </Text>
+                      <Text style={styles.calloutType}>Campus building</Text>
                     </View>
                   </Callout>
                 </Marker>
               );
             })}
 
-            {reportMarkers.map(
-              ({ report, latitude, longitude }) => (
-                <Marker
-                  key={`report-${report.id}`}
-                  coordinate={{ latitude, longitude }}
-                  pinColor="#E05A47"
-                  title={report.title}
-                  description={formatStatus(report.status)}
+            {reportMarkers.map(({ report, latitude, longitude }) => (
+              <Marker
+                key={`report-${report.id}`}
+                coordinate={{ latitude, longitude }}
+                pinColor="#B45309"
+                title={report.title}
+                description={formatStatus(report.status)}
+              >
+                <Callout
+                  onPress={() =>
+                    router.push({
+                      pathname: '/report/[id]',
+                      params: { id: report.id },
+                    })
+                  }
                 >
-                  <Callout
-                    onPress={() =>
-                      router.push({
-                        pathname: '/report/[id]',
-                        params: { id: report.id },
-                      })
-                    }
-                  >
-                    <View style={styles.callout}>
-                      <Text style={styles.calloutTitle}>
-                        {report.title}
-                      </Text>
-                      <Text style={styles.calloutDescription}>
-                        {report.description}
-                      </Text>
-                      <Text style={styles.calloutType}>
-                        {formatStatus(report.status)} · Tap to view
-                      </Text>
-                    </View>
-                  </Callout>
-                </Marker>
-              )
-            )}
+                  <View style={styles.callout}>
+                    <Text style={styles.calloutTitle}>{report.title}</Text>
+                    <Text style={styles.calloutDescription}>
+                      {report.description}
+                    </Text>
+                    <Text style={styles.calloutLink}>
+                      {formatStatus(report.status)} · Tap to view details →
+                    </Text>
+                  </View>
+                </Callout>
+              </Marker>
+            ))}
           </MapView>
 
           <View style={styles.mapFooter}>
@@ -260,7 +253,7 @@ export default function CampusMapScreen() {
               <Text style={styles.errorText}>{error}</Text>
             ) : (
               <Text style={styles.footerHint}>
-                Tap a marker to see more information.
+                Tap any marker to view details.
               </Text>
             )}
           </View>
@@ -273,63 +266,87 @@ export default function CampusMapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F8FA',
+    backgroundColor: Palette.canvas,
   },
   header: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 8,
     paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headerTitleContainer: {
+    flex: 1,
+  },
   heading: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.primary,
+    letterSpacing: -0.5,
   },
   subtitle: {
     fontSize: 13,
-    color: '#707A8A',
-    marginTop: 4,
+    color: Palette.textSecondary,
+    marginTop: 3,
   },
   reportButton: {
-    backgroundColor: '#3457D5',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
+    backgroundColor: Palette.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    ...Platform.select({
+      ios: {
+        shadowColor: Palette.primary,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 3,
+      },
+      default: {},
+    }),
   },
   reportButtonText: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 13,
+    letterSpacing: 0.2,
   },
-  legend: {
+  legendContainer: {
     flexDirection: 'row',
-    gap: 20,
+    gap: 18,
     paddingHorizontal: 20,
     paddingBottom: 12,
+    alignItems: 'center',
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
+    backgroundColor: Palette.card,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Palette.cardBorder,
   },
   buildingDot: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
     borderRadius: 5,
-    backgroundColor: '#3457D5',
+    backgroundColor: Palette.primary,
   },
   reportDot: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
     borderRadius: 5,
-    backgroundColor: '#E05A47',
+    backgroundColor: '#B45309',
   },
   legendText: {
-    color: '#475569',
-    fontSize: 12,
+    color: Palette.textSecondary,
+    fontSize: 11.5,
     fontWeight: '600',
   },
   map: {
@@ -342,50 +359,72 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   loadingText: {
-    color: '#64748B',
-    fontSize: 14,
+    color: Palette.textSecondary,
+    fontSize: 13.5,
   },
   mapFooter: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 18,
-    paddingVertical: 13,
+    backgroundColor: Palette.card,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: Palette.cardBorder,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C072A',
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 3,
+      },
+      default: {},
+    }),
   },
   footerText: {
     fontSize: 13,
-    color: '#273247',
+    color: Palette.textPrimary,
     fontWeight: '700',
   },
   footerHint: {
     fontSize: 12,
-    color: '#707A8A',
-    marginTop: 4,
+    color: Palette.textMuted,
+    marginTop: 3,
   },
   errorText: {
     fontSize: 12,
-    color: '#B42318',
-    marginTop: 4,
+    color: '#DC2626',
+    marginTop: 3,
   },
   callout: {
-    width: 210,
-    padding: 5,
+    width: 220,
+    padding: 6,
   },
   calloutTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#172033',
-    marginBottom: 5,
+    color: Palette.textPrimary,
+    marginBottom: 4,
   },
   calloutDescription: {
     fontSize: 12,
-    color: '#475569',
+    color: Palette.textSecondary,
     lineHeight: 17,
   },
   calloutType: {
     fontSize: 11,
-    color: '#3457D5',
+    color: Palette.primary,
     fontWeight: '700',
-    marginTop: 7,
+    marginTop: 6,
+  },
+  calloutLink: {
+    fontSize: 11,
+    color: Palette.primary,
+    fontWeight: '700',
+    marginTop: 6,
+  },
+  buttonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
 });

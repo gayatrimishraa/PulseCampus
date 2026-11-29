@@ -12,7 +12,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Palette } from '@/constants/Colors';
 import { getBuildings } from '@/lib/services/buildings';
 import { createReport } from '@/lib/services/reports';
 import type { CampusBuilding, ReportCategory } from '@/types/models';
@@ -20,20 +22,19 @@ import type { CampusBuilding, ReportCategory } from '@/types/models';
 const categories: {
   label: string;
   value: ReportCategory;
-  emoji: string;
 }[] = [
-  { label: 'Maintenance', value: 'maintenance', emoji: '🔧' },
-  { label: 'Cleanliness', value: 'cleanliness', emoji: '🧹' },
-  { label: 'Safety', value: 'safety', emoji: '🛡️' },
-  { label: 'Facilities', value: 'facilities', emoji: '🏢' },
-  { label: 'Other', value: 'other', emoji: '📌' },
+  { label: 'Maintenance', value: 'maintenance' },
+  { label: 'Cleanliness', value: 'cleanliness' },
+  { label: 'Safety', value: 'safety' },
+  { label: 'Facilities', value: 'facilities' },
+  { label: 'Other', value: 'other' },
 ];
 
 export default function CreateReportScreen() {
+  const insets = useSafeAreaInsets();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] =
-    useState<ReportCategory>('maintenance');
+  const [category, setCategory] = useState<ReportCategory>('maintenance');
 
   const [buildings, setBuildings] = useState<CampusBuilding[]>([]);
   const [selectedBuildingId, setSelectedBuildingId] =
@@ -118,7 +119,7 @@ export default function CreateReportScreen() {
 
       Alert.alert(
         'Report submitted',
-        'Your campus report has been created.',
+        'Your campus report has been created successfully.',
         [
           {
             text: 'OK',
@@ -144,61 +145,63 @@ export default function CreateReportScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[
+          styles.container,
+          { paddingTop: Math.max(insets.top, 16) },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <Pressable
-          style={styles.backButton}
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.buttonPressed,
+          ]}
           onPress={() => router.back()}
         >
           <Text style={styles.backText}>‹  Back to feed</Text>
         </Pressable>
 
-        <Text style={styles.heading}>Create a report</Text>
-
+        <Text style={styles.heading}>Create a Report</Text>
         <Text style={styles.subtitle}>
-          Help make your campus better by reporting an issue.
+          Help improve your campus by reporting an issue or maintenance need.
         </Text>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Report title</Text>
+        {/* Issue Details Card */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>Issue Details</Text>
 
+          <Text style={styles.label}>Report title *</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. Broken lights in Block A"
-            placeholderTextColor="#9299A5"
+            placeholder="e.g. Broken projector in Room 302"
+            placeholderTextColor="#8F96A3"
             value={title}
             onChangeText={setTitle}
             maxLength={100}
           />
+          <Text style={styles.charCounter}>{title.length}/100</Text>
 
-          <Text style={styles.helper}>
-            {title.length}/100 characters
-          </Text>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Description</Text>
-
+          <Text style={styles.label}>Description *</Text>
           <TextInput
             style={[styles.input, styles.descriptionInput]}
-            placeholder="Describe the issue and where you noticed it..."
-            placeholderTextColor="#9299A5"
+            placeholder="Describe the issue, specific location, and impact..."
+            placeholderTextColor="#8F96A3"
             value={description}
             onChangeText={setDescription}
             multiline
             textAlignVertical="top"
             maxLength={1000}
           />
-
-          <Text style={styles.helper}>
-            {description.length}/1000 characters
-          </Text>
+          <Text style={styles.charCounter}>{description.length}/1000</Text>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Select a category</Text>
+        {/* Category Card */}
+        <View style={styles.card}>
+          <Text style={styles.cardSectionTitle}>Category *</Text>
+          <Text style={styles.sectionSubtitle}>
+            Select the category that best matches this issue.
+          </Text>
 
           <View style={styles.categoryGrid}>
             {categories.map((item) => {
@@ -213,10 +216,6 @@ export default function CreateReportScreen() {
                   ]}
                   onPress={() => setCategory(item.value)}
                 >
-                  <Text style={styles.categoryEmoji}>
-                    {item.emoji}
-                  </Text>
-
                   <Text
                     style={[
                       styles.categoryText,
@@ -231,42 +230,37 @@ export default function CreateReportScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>
-            Campus location
-            <Text style={styles.optional}> (Optional)</Text>
-          </Text>
-
-          <Text style={styles.locationSubtitle}>
-            Select the building where the issue occurred.
+        {/* Location Card */}
+        <View style={styles.card}>
+          <View style={styles.locationHeaderRow}>
+            <Text style={styles.cardSectionTitle}>Campus Location</Text>
+            <Text style={styles.optionalBadge}>Optional</Text>
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            Select the campus building where the issue was observed.
           </Text>
 
           {loadingBuildings ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator color="#3457D5" />
-              <Text style={styles.loadingText}>
-                Loading campus locations...
-              </Text>
+              <ActivityIndicator color={Palette.primary} />
+              <Text style={styles.loadingText}>Loading campus locations...</Text>
             </View>
           ) : buildingError ? (
             <View style={styles.errorContainer}>
               <Text style={styles.errorText}>
                 Could not load campus locations.
               </Text>
-              <Text style={styles.errorDetail}>
-                {buildingError}
-              </Text>
+              <Text style={styles.errorDetail}>{buildingError}</Text>
             </View>
           ) : buildings.length === 0 ? (
             <Text style={styles.emptyLocationText}>
-              No campus locations have been added yet. You can still
-              submit your report without selecting a building.
+              No campus locations available. You can submit without selecting a
+              building.
             </Text>
           ) : (
             <View style={styles.buildingList}>
               {buildings.map((building) => {
-                const selected =
-                  selectedBuildingId === building.id;
+                const selected = selectedBuildingId === building.id;
 
                 return (
                   <Pressable
@@ -276,9 +270,7 @@ export default function CreateReportScreen() {
                       selected && styles.buildingButtonSelected,
                     ]}
                     onPress={() =>
-                      setSelectedBuildingId(
-                        selected ? null : building.id
-                      )
+                      setSelectedBuildingId(selected ? null : building.id)
                     }
                   >
                     <View style={styles.buildingTextContainer}>
@@ -296,41 +288,27 @@ export default function CreateReportScreen() {
                       </Text>
                     </View>
 
-                    <Text style={styles.selectionIndicator}>
-                      {selected ? '✓' : '○'}
-                    </Text>
+                    <View
+                      style={[
+                        styles.radioIndicator,
+                        selected && styles.radioIndicatorSelected,
+                      ]}
+                    >
+                      {selected && <View style={styles.radioIndicatorInner} />}
+                    </View>
                   </Pressable>
                 );
               })}
             </View>
           )}
-
-          {selectedBuilding && (
-            <Pressable
-              onPress={() => setSelectedBuildingId(null)}
-              style={styles.clearLocationButton}
-            >
-              <Text style={styles.clearLocationText}>
-                Remove selected location
-              </Text>
-            </Pressable>
-          )}
         </View>
 
-        <View style={styles.note}>
-          <Text style={styles.noteTitle}>Before submitting</Text>
-
-          <Text style={styles.noteText}>
-            Please provide clear and accurate information. Your report
-            will appear in the campus feed and can be viewed by other
-            signed-in students.
-          </Text>
-        </View>
-
+        {/* Submit Action */}
         <Pressable
-          style={[
+          style={({ pressed }) => [
             styles.submitButton,
             submitting && styles.disabledButton,
+            pressed && styles.buttonPressed,
           ]}
           onPress={handleSubmit}
           disabled={submitting}
@@ -338,11 +316,13 @@ export default function CreateReportScreen() {
           {submitting ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Text style={styles.submitText}>
-              Submit report
-            </Text>
+            <Text style={styles.submitButtonText}>Submit Report</Text>
           )}
         </Pressable>
+
+        <Text style={styles.footerNote}>
+          Submitted reports will appear on the Campus Feed for staff and students.
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -351,218 +331,257 @@ export default function CreateReportScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F7F8FA',
+    backgroundColor: Palette.canvas,
   },
   container: {
-    padding: 22,
-    paddingTop: 55,
+    paddingHorizontal: 20,
     paddingBottom: 40,
   },
   backButton: {
     alignSelf: 'flex-start',
-    marginBottom: 25,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    marginBottom: 8,
   },
   backText: {
-    color: '#475569',
-    fontSize: 15,
-    fontWeight: '600',
+    color: Palette.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   heading: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.primary,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 15,
-    color: '#707A8A',
-    marginTop: 8,
-    marginBottom: 30,
-    lineHeight: 22,
+    fontSize: 13.5,
+    color: Palette.textSecondary,
+    marginTop: 4,
+    marginBottom: 20,
+    lineHeight: 19,
   },
-  section: {
-    marginBottom: 24,
+  card: {
+    backgroundColor: Palette.card,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: Palette.cardBorder,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C072A',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.04,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
   },
-  label: {
+  cardSectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#273247',
-    marginBottom: 10,
+    color: Palette.textPrimary,
+    letterSpacing: -0.2,
+    marginBottom: 4,
   },
-  optional: {
-    color: '#9299A5',
-    fontWeight: '400',
-    fontSize: 13,
+  sectionSubtitle: {
+    fontSize: 12.5,
+    color: Palette.textSecondary,
+    marginBottom: 14,
+  },
+  locationHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  optionalBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Palette.textMuted,
+    backgroundColor: '#F4F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  label: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Palette.textPrimary,
+    marginBottom: 8,
+    letterSpacing: 0.2,
+  },
+  charCounter: {
+    fontSize: 11,
+    color: Palette.textMuted,
+    textAlign: 'right',
+    marginTop: 4,
+    marginBottom: 12,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F9F9FB',
     borderWidth: 1,
-    borderColor: '#E1E5EB',
-    borderRadius: 12,
+    borderColor: '#ECECEF',
+    borderRadius: 14,
     paddingHorizontal: 15,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: '#172033',
+    paddingVertical: 13,
+    fontSize: 14,
+    color: Palette.textPrimary,
   },
   descriptionInput: {
-    minHeight: 140,
-  },
-  helper: {
-    color: '#9299A5',
-    fontSize: 12,
-    textAlign: 'right',
-    marginTop: 6,
+    height: 110,
   },
   categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
   },
   categoryButton: {
-    width: '48%',
-    minHeight: 58,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: '#F9F9FB',
     borderWidth: 1,
-    borderColor: '#E1E5EB',
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    gap: 9,
+    borderColor: '#ECECEF',
   },
   categoryButtonSelected: {
-    borderColor: '#3457D5',
-    backgroundColor: '#EEF2FF',
-  },
-  categoryEmoji: {
-    fontSize: 19,
+    backgroundColor: Palette.primary,
+    borderColor: Palette.primary,
   },
   categoryText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#475569',
+    color: Palette.textSecondary,
   },
   categoryTextSelected: {
-    color: '#3457D5',
-  },
-  locationSubtitle: {
-    color: '#707A8A',
-    fontSize: 13,
-    marginTop: -3,
-    marginBottom: 12,
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   loadingContainer: {
-    flexDirection: 'row',
+    paddingVertical: 24,
     alignItems: 'center',
-    gap: 10,
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    gap: 8,
   },
   loadingText: {
-    color: '#707A8A',
     fontSize: 13,
+    color: Palette.textSecondary,
+  },
+  errorContainer: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 12,
+    padding: 12,
+  },
+  errorText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
+  errorDetail: {
+    fontSize: 12,
+    color: '#DC2626',
+    marginTop: 2,
+  },
+  emptyLocationText: {
+    fontSize: 12.5,
+    color: Palette.textSecondary,
+    lineHeight: 18,
   },
   buildingList: {
-    gap: 10,
+    gap: 8,
   },
   buildingButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E1E5EB',
-    borderRadius: 12,
-    padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    backgroundColor: '#F9F9FB',
+    borderWidth: 1,
+    borderColor: '#ECECEF',
+    borderRadius: 14,
+    padding: 14,
   },
   buildingButtonSelected: {
-    borderColor: '#3457D5',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: Palette.primaryLight,
+    borderColor: Palette.primary,
   },
   buildingTextContainer: {
     flex: 1,
+    marginRight: 10,
   },
   buildingName: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '700',
-    color: '#273247',
+    color: Palette.textPrimary,
+    marginBottom: 2,
   },
   buildingNameSelected: {
-    color: '#3457D5',
+    color: Palette.primary,
   },
   buildingDescription: {
-    color: '#707A8A',
     fontSize: 12,
-    lineHeight: 18,
-    marginTop: 4,
+    color: Palette.textSecondary,
   },
-  selectionIndicator: {
-    fontSize: 20,
-    color: '#3457D5',
-    fontWeight: '700',
+  radioIndicator: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: Palette.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  clearLocationButton: {
-    alignSelf: 'flex-start',
-    marginTop: 12,
+  radioIndicatorSelected: {
+    borderColor: Palette.primary,
   },
-  clearLocationText: {
-    color: '#3457D5',
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  errorContainer: {
-    backgroundColor: '#FFF1F0',
-    borderRadius: 12,
-    padding: 14,
-  },
-  errorText: {
-    color: '#B42318',
-    fontWeight: '700',
-    fontSize: 13,
-  },
-  errorDetail: {
-    color: '#9C3D36',
-    fontSize: 12,
-    marginTop: 5,
-  },
-  emptyLocationText: {
-    color: '#707A8A',
-    backgroundColor: '#FFFFFF',
-    padding: 14,
-    borderRadius: 12,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  note: {
-    backgroundColor: '#EEF2FF',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 25,
-  },
-  noteTitle: {
-    color: '#263D91',
-    fontSize: 14,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  noteText: {
-    color: '#465A9B',
-    fontSize: 13,
-    lineHeight: 20,
+  radioIndicatorInner: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Palette.primary,
   },
   submitButton: {
-    backgroundColor: '#3457D5',
-    paddingVertical: 16,
-    borderRadius: 12,
+    marginTop: 8,
+    backgroundColor: Palette.primary,
+    borderRadius: 999,
+    paddingVertical: 15,
     alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: Palette.primary,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.22,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 3,
+      },
+      default: {},
+    }),
   },
   disabledButton: {
-    opacity: 0.65,
+    opacity: 0.6,
   },
-  submitText: {
+  submitButtonText: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  footerNote: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: Palette.textMuted,
+    marginTop: 14,
+    lineHeight: 18,
+  },
+  buttonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
 });
