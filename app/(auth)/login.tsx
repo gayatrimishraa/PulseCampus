@@ -1,4 +1,5 @@
 import { Link, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -9,6 +10,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  View,
 } from 'react-native';
 
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -79,55 +81,82 @@ export default function LoginScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <StatusBar style="light" />
+
+      {/* Atmospheric ambient background glow */}
+      <View style={styles.ambientGlow} pointerEvents="none" />
+
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.brand}>PulseCampus</Text>
-        <Text style={styles.heading}>Welcome Back</Text>
-        <Text style={styles.subtitle}>
-          Sign in to your campus community
-        </Text>
+        <View style={styles.card}>
+          {/* Brand Monogram Avatar */}
+          <View style={styles.avatarContainer}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>P</Text>
+            </View>
+          </View>
 
-        <Text style={styles.label}>University Email</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="you@nexusuniversity.edu"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
+          <Text style={styles.heading}>Welcome Back</Text>
+          <Text style={styles.subtitle}>
+            Sign in to continue to PulseCampus
+          </Text>
 
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter your password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-        />
+          <Text style={styles.label}>University Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="you@nexusuniversity.edu"
+            placeholderTextColor="#8F7E9B"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your password"
+            placeholderTextColor="#8F7E9B"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
 
-        <Pressable
-          style={[styles.button, loading && styles.disabledButton]}
-          onPress={handleLogin}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.buttonText}>Sign In</Text>
-          )}
-        </Pressable>
+          {error ? (
+            <View style={styles.errorContainer}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
-        <Text style={styles.footer}>
-          Don't have an account?{' '}
-          <Link href="/register" style={styles.link}>
-            Register
-          </Link>
-        </Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.button,
+              loading && styles.disabledButton,
+              pressed && styles.buttonPressed,
+            ]}
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#1D0623" />
+            ) : (
+              <Text style={styles.buttonText}>Sign In →</Text>
+            )}
+          </Pressable>
+
+          <View style={styles.footerContainer}>
+            <Text style={styles.footerText}>
+              Don't have an account?{' '}
+              <Link href="/register" style={styles.link}>
+                Sign up
+              </Link>
+            </Text>
+          </View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -136,73 +165,153 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F8FC',
+    backgroundColor: '#18041F',
+  },
+  ambientGlow: {
+    position: 'absolute',
+    top: -100,
+    alignSelf: 'center',
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: '#3E0C42',
+    opacity: 0.6,
   },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 40,
+    paddingHorizontal: 22,
+    paddingVertical: 48,
   },
-  brand: {
-    fontSize: 30,
-    fontWeight: 'bold',
-    color: '#3659D9',
-    marginBottom: 25,
+  card: {
+    backgroundColor: 'rgba(38, 12, 48, 0.88)',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 24,
+    paddingVertical: 32,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000000',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.35,
+        shadowRadius: 24,
+      },
+      android: {
+        elevation: 8,
+      },
+      default: {},
+    }),
+  },
+  avatarContainer: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  avatarCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
   heading: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#171A2B',
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 14,
-    color: '#777',
-    marginTop: 8,
-    marginBottom: 28,
+    fontSize: 13,
+    color: '#BFAECB',
+    textAlign: 'center',
+    marginTop: 6,
+    marginBottom: 26,
   },
   label: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#333',
-    marginBottom: 7,
+    color: '#D4C6DE',
+    marginBottom: 6,
+    letterSpacing: 0.2,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
     borderWidth: 1,
-    borderColor: '#E0E3ED',
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 17,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     fontSize: 15,
-    color: '#171A2B',
+    color: '#FFFFFF',
+    marginBottom: 18,
+  },
+  errorContainer: {
+    backgroundColor: 'rgba(220, 38, 38, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.35)',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  errorText: {
+    color: '#FCA5A5',
+    fontSize: 13,
+    lineHeight: 18,
   },
   button: {
-    backgroundColor: '#3659D9',
-    padding: 16,
-    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingVertical: 15,
     alignItems: 'center',
-    marginTop: 5,
+    justifyContent: 'center',
+    marginTop: 4,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#FFFFFF',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  buttonPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
   },
   disabledButton: {
     opacity: 0.6,
   },
   buttonText: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 16,
+    color: '#1D0623',
+    fontWeight: '700',
+    fontSize: 15,
+    letterSpacing: 0.2,
   },
-  error: {
-    color: '#D32F2F',
-    marginBottom: 12,
+  footerContainer: {
+    marginTop: 26,
+    alignItems: 'center',
   },
-  footer: {
-    textAlign: 'center',
-    marginTop: 25,
-    color: '#666',
+  footerText: {
+    fontSize: 13,
+    color: '#A795B5',
   },
   link: {
-    color: '#3659D9',
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 });

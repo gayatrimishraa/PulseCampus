@@ -1,25 +1,24 @@
-
 import { router, useLocalSearchParams } from 'expo-router';
 import { doc, getDoc } from 'firebase/firestore';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Palette } from '@/constants/Colors';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase';
 import { updateReport } from '@/lib/services/reports';
-import type {
-    CampusReport,
-    ReportCategory,
-} from '@/types/models';
+import type { CampusReport, ReportCategory } from '@/types/models';
 
 const categories: { label: string; value: ReportCategory }[] = [
   { label: 'Maintenance', value: 'maintenance' },
@@ -29,11 +28,34 @@ const categories: { label: string; value: ReportCategory }[] = [
   { label: 'Other', value: 'other' },
 ];
 
-const statusLabels: Record<string, string> = {
-  open: 'Open',
-  in_progress: 'In progress',
-  resolved: 'Resolved',
-  rejected: 'Rejected',
+const statusStyles: Record<
+  string,
+  { label: string; color: string; bg: string; border: string }
+> = {
+  open: {
+    label: 'Open',
+    color: '#B45309',
+    bg: '#FFFBEB',
+    border: '#FDE68A',
+  },
+  in_progress: {
+    label: 'In Progress',
+    color: '#4F46E5',
+    bg: '#EEF2FF',
+    border: '#C7D2FE',
+  },
+  resolved: {
+    label: 'Resolved',
+    color: '#047857',
+    bg: '#ECFDF5',
+    border: '#A7F3D0',
+  },
+  rejected: {
+    label: 'Rejected',
+    color: '#B91C1C',
+    bg: '#FEF2F2',
+    border: '#FECACA',
+  },
 };
 
 function formatDate(timestamp: CampusReport['createdAt']) {
@@ -41,10 +63,17 @@ function formatDate(timestamp: CampusReport['createdAt']) {
     return 'Date unavailable';
   }
 
-  return timestamp.toDate().toLocaleString();
+  return timestamp.toDate().toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default function ReportDetailsScreen() {
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
 
@@ -55,8 +84,7 @@ export default function ReportDetailsScreen() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] =
-    useState<ReportCategory>('maintenance');
+  const [category, setCategory] = useState<ReportCategory>('maintenance');
 
   const loadReport = useCallback(async () => {
     if (!id) {
@@ -87,9 +115,7 @@ export default function ReportDetailsScreen() {
     } catch (error) {
       Alert.alert(
         'Error',
-        error instanceof Error
-          ? error.message
-          : 'Unable to load this report.'
+        error instanceof Error ? error.message : 'Unable to load this report.'
       );
     } finally {
       setLoading(false);
@@ -132,7 +158,7 @@ export default function ReportDetailsScreen() {
       });
 
       setEditing(false);
-      Alert.alert('Updated', 'Your report has been updated.');
+      Alert.alert('Updated', 'Your report has been updated successfully.');
     } catch (error) {
       Alert.alert(
         'Update failed',
@@ -147,60 +173,102 @@ export default function ReportDetailsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#3457D5" />
-        <Text style={styles.loadingText}>Loading report...</Text>
+      <View
+        style={[
+          styles.screen,
+          styles.center,
+          { paddingTop: Math.max(insets.top, 16) },
+        ]}
+      >
+        <ActivityIndicator size="large" color={Palette.primary} />
+        <Text style={styles.loadingText}>Loading report details...</Text>
       </View>
     );
   }
 
   if (!report) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.notFoundTitle}>Report not found</Text>
+      <View
+        style={[
+          styles.screen,
+          styles.center,
+          { paddingTop: Math.max(insets.top, 16) },
+        ]}
+      >
+        <Text style={styles.notFoundTitle}>Report Not Found</Text>
         <Text style={styles.muted}>
-          This report may have been deleted or is unavailable.
+          This report may have been deleted or is currently unavailable.
         </Text>
-        <Pressable style={styles.primaryButton} onPress={() => router.back()}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.primaryButton,
+            pressed && styles.buttonPressed,
+          ]}
+          onPress={() => router.back()}
+        >
           <Text style={styles.primaryButtonText}>Go back</Text>
         </Pressable>
       </View>
     );
   }
 
+  const statusMeta = statusStyles[report.status] || {
+    label: report.status,
+    color: '#656272',
+    bg: '#F4F4F6',
+    border: '#ECECEF',
+  };
+
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[
+        styles.container,
+        { paddingTop: Math.max(insets.top, 16) },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <Pressable
-        style={styles.backButton}
+        style={({ pressed }) => [
+          styles.backButton,
+          pressed && styles.buttonPressed,
+        ]}
         onPress={() => router.back()}
       >
         <Text style={styles.backText}>‹  Back to feed</Text>
       </Pressable>
 
       <View style={styles.header}>
-        <Text style={styles.heading}>Report details</Text>
-        <View style={styles.statusBadge}>
-          <Text style={styles.statusText}>
-            {statusLabels[report.status] ?? report.status}
+        <Text style={styles.heading}>Report Details</Text>
+        <View
+          style={[
+            styles.statusBadge,
+            {
+              backgroundColor: statusMeta.bg,
+              borderColor: statusMeta.border,
+            },
+          ]}
+        >
+          <Text style={[styles.statusText, { color: statusMeta.color }]}>
+            {statusMeta.label}
           </Text>
         </View>
       </View>
 
       {editing ? (
-        <>
-          <Text style={styles.label}>Title</Text>
+        <View style={styles.card}>
+          <Text style={styles.editSectionTitle}>Edit Report</Text>
+
+          <Text style={styles.label}>Title *</Text>
           <TextInput
             style={styles.input}
             value={title}
             onChangeText={setTitle}
             maxLength={100}
+            placeholderTextColor="#8F96A3"
           />
 
-          <Text style={styles.label}>Description</Text>
+          <Text style={styles.label}>Description *</Text>
           <TextInput
             style={[styles.input, styles.descriptionInput]}
             value={description}
@@ -208,36 +276,41 @@ export default function ReportDetailsScreen() {
             multiline
             textAlignVertical="top"
             maxLength={1000}
+            placeholderTextColor="#8F96A3"
           />
 
-          <Text style={styles.label}>Category</Text>
+          <Text style={styles.label}>Category *</Text>
           <View style={styles.categoryList}>
-            {categories.map((item) => (
-              <Pressable
-                key={item.value}
-                onPress={() => setCategory(item.value)}
-                style={[
-                  styles.categoryButton,
-                  category === item.value &&
-                    styles.categoryButtonSelected,
-                ]}
-              >
-                <Text
+            {categories.map((item) => {
+              const selected = category === item.value;
+              return (
+                <Pressable
+                  key={item.value}
+                  onPress={() => setCategory(item.value)}
                   style={[
-                    styles.categoryText,
-                    category === item.value &&
-                      styles.categoryTextSelected,
+                    styles.categoryButton,
+                    selected && styles.categoryButtonSelected,
                   ]}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      selected && styles.categoryTextSelected,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <View style={styles.actionRow}>
             <Pressable
-              style={styles.cancelButton}
+              style={({ pressed }) => [
+                styles.cancelButton,
+                pressed && styles.buttonPressed,
+              ]}
               onPress={() => {
                 setTitle(report.title);
                 setDescription(report.description);
@@ -249,52 +322,71 @@ export default function ReportDetailsScreen() {
             </Pressable>
 
             <Pressable
-              style={[styles.primaryButton, saving && styles.disabled]}
+              style={({ pressed }) => [
+                styles.saveButton,
+                saving && styles.disabled,
+                pressed && styles.buttonPressed,
+              ]}
               onPress={handleSave}
               disabled={saving}
             >
               {saving ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.primaryButtonText}>Save changes</Text>
+                <Text style={styles.saveButtonText}>Save changes</Text>
               )}
             </Pressable>
           </View>
-        </>
+        </View>
       ) : (
         <>
           <View style={styles.card}>
-            <Text style={styles.categoryLabel}>
-              {categories.find((item) => item.value === report.category)
-                ?.label ?? report.category}
-            </Text>
+            <View style={styles.categoryTag}>
+              <Text style={styles.categoryLabel}>
+                {(
+                  categories.find((item) => item.value === report.category)
+                    ?.label ?? report.category
+                ).toUpperCase()}
+              </Text>
+            </View>
 
             <Text style={styles.title}>{report.title}</Text>
             <Text style={styles.description}>{report.description}</Text>
 
             <View style={styles.divider} />
 
-            <Text style={styles.metaLabel}>Reported on</Text>
-            <Text style={styles.metaValue}>
-              {formatDate(report.createdAt)}
-            </Text>
+            <View style={styles.metaRow}>
+              <View style={styles.metaBlock}>
+                <Text style={styles.metaLabel}>REPORTED ON</Text>
+                <Text style={styles.metaValue}>
+                  {formatDate(report.createdAt)}
+                </Text>
+              </View>
 
-            <Text style={styles.metaLabel}>Status</Text>
-            <Text style={styles.metaValue}>
-              {statusLabels[report.status] ?? report.status}
-            </Text>
+              <View style={styles.metaBlock}>
+                <Text style={styles.metaLabel}>STATUS</Text>
+                <Text
+                  style={[styles.metaValue, { color: statusMeta.color }]}
+                >
+                  {statusMeta.label}
+                </Text>
+              </View>
+            </View>
 
             {report.buildingId ? (
-              <>
-                <Text style={styles.metaLabel}>Building</Text>
+              <View style={styles.buildingBlock}>
+                <Text style={styles.metaLabel}>CAMPUS BUILDING</Text>
                 <Text style={styles.metaValue}>{report.buildingId}</Text>
-              </>
+              </View>
             ) : null}
           </View>
 
           {isOwner && (
             <Pressable
-              style={styles.primaryButton}
+              style={({ pressed }) => [
+                styles.primaryButton,
+                pressed && styles.buttonPressed,
+              ]}
               onPress={() => setEditing(true)}
             >
               <Text style={styles.primaryButtonText}>Edit my report</Text>
@@ -309,181 +401,261 @@ export default function ReportDetailsScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F7F8FA',
+    backgroundColor: Palette.canvas,
   },
   container: {
-    padding: 22,
-    paddingTop: 55,
+    paddingHorizontal: 20,
     paddingBottom: 40,
   },
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F7F8FA',
     padding: 24,
   },
   loadingText: {
     marginTop: 12,
-    color: '#64748B',
+    color: Palette.textSecondary,
+    fontSize: 13.5,
   },
   notFoundTitle: {
-    fontSize: 21,
+    fontSize: 20,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.textPrimary,
     marginBottom: 8,
   },
   muted: {
-    color: '#64748B',
+    color: Palette.textSecondary,
+    fontSize: 13,
     textAlign: 'center',
+    marginBottom: 20,
+    lineHeight: 18,
   },
   backButton: {
-    marginBottom: 25,
+    marginBottom: 10,
     alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
   },
   backText: {
-    color: '#475569',
-    fontSize: 15,
-    fontWeight: '600',
+    color: Palette.primary,
+    fontSize: 14,
+    fontWeight: '700',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 22,
-    gap: 10,
+    marginBottom: 16,
   },
   heading: {
-    fontSize: 27,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.primary,
+    letterSpacing: -0.5,
   },
   statusBadge: {
-    backgroundColor: '#E8EDFF',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
   },
   statusText: {
-    color: '#3457D5',
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 15,
+    backgroundColor: Palette.card,
+    borderRadius: 18,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#E7EAF0',
-    marginBottom: 22,
+    borderColor: Palette.cardBorder,
+    marginBottom: 18,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#2C072A',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.04,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  categoryTag: {
+    backgroundColor: Palette.primaryLight,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+    marginBottom: 12,
   },
   categoryLabel: {
-    color: '#3457D5',
+    color: Palette.primary,
     fontWeight: '700',
-    fontSize: 13,
-    marginBottom: 12,
-    textTransform: 'capitalize',
+    fontSize: 10.5,
+    letterSpacing: 0.5,
   },
   title: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
-    color: '#172033',
-    marginBottom: 12,
+    color: Palette.textPrimary,
+    letterSpacing: -0.3,
+    marginBottom: 10,
   },
   description: {
-    fontSize: 15,
-    color: '#475569',
-    lineHeight: 24,
+    fontSize: 14,
+    color: Palette.textSecondary,
+    lineHeight: 22,
   },
   divider: {
     height: 1,
-    backgroundColor: '#E7EAF0',
-    marginVertical: 20,
+    backgroundColor: '#F2F2F5',
+    marginVertical: 18,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 16,
+  },
+  metaBlock: {
+    flex: 1,
+  },
+  buildingBlock: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#F2F2F5',
   },
   metaLabel: {
-    color: '#9299A5',
-    fontSize: 12,
-    marginTop: 12,
+    color: Palette.textMuted,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     marginBottom: 4,
   },
   metaValue: {
-    color: '#273247',
-    fontSize: 14,
+    color: Palette.textPrimary,
+    fontSize: 13.5,
     fontWeight: '600',
   },
+  editSectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Palette.textPrimary,
+    marginBottom: 14,
+  },
   label: {
-    color: '#273247',
+    color: Palette.textPrimary,
     fontWeight: '700',
-    marginBottom: 9,
-    marginTop: 18,
+    fontSize: 12.5,
+    marginBottom: 8,
+    marginTop: 14,
   },
   input: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F9F9FB',
     borderWidth: 1,
-    borderColor: '#E1E5EB',
-    borderRadius: 12,
-    padding: 14,
-    color: '#172033',
-    fontSize: 15,
+    borderColor: '#ECECEF',
+    borderRadius: 14,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    color: Palette.textPrimary,
+    fontSize: 14,
   },
   descriptionInput: {
-    minHeight: 130,
+    minHeight: 120,
   },
   categoryList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 9,
+    gap: 8,
+    marginTop: 4,
   },
   categoryButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderWidth: 1,
-    borderColor: '#E1E5EB',
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    borderColor: '#ECECEF',
+    borderRadius: 999,
+    backgroundColor: '#F9F9FB',
   },
   categoryButtonSelected: {
-    borderColor: '#3457D5',
-    backgroundColor: '#EEF2FF',
+    borderColor: Palette.primary,
+    backgroundColor: Palette.primary,
   },
   categoryText: {
-    color: '#475569',
+    color: Palette.textSecondary,
     fontWeight: '600',
+    fontSize: 12.5,
   },
   categoryTextSelected: {
-    color: '#3457D5',
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   actionRow: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 25,
+    marginTop: 24,
   },
   cancelButton: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: '#D5DAE2',
-    borderRadius: 12,
+    backgroundColor: '#F2F2F5',
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 15,
+    paddingVertical: 14,
   },
   cancelText: {
-    color: '#475569',
+    color: Palette.textSecondary,
     fontWeight: '700',
+    fontSize: 14,
   },
-  primaryButton: {
-    backgroundColor: '#3457D5',
-    borderRadius: 12,
-    padding: 15,
+  saveButton: {
+    flex: 1,
+    backgroundColor: Palette.primary,
+    borderRadius: 999,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+    letterSpacing: 0.2,
+  },
+  primaryButton: {
+    backgroundColor: Palette.primary,
+    borderRadius: 999,
+    paddingVertical: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: Palette.primary,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 3,
+      },
+      default: {},
+    }),
   },
   primaryButtonText: {
     color: '#FFFFFF',
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 14.5,
+    letterSpacing: 0.2,
   },
   disabled: {
     opacity: 0.6,
+  },
+  buttonPressed: {
+    opacity: 0.85,
+    transform: [{ scale: 0.98 }],
   },
 });

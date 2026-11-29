@@ -16,6 +16,7 @@ import {
 
 import { useAuth } from '@/context/AuthContext';
 import { auth } from '@/lib/firebase';
+import { Palette } from '@/constants/Colors';
 
 import { subscribeToReports } from '@/lib/services/reports';
 
@@ -67,10 +68,10 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  open: '#D97706',
-  in_progress: '#2563EB',
-  resolved: '#16A34A',
-  rejected: '#DC2626',
+  open: Palette.statusOpen,
+  in_progress: Palette.statusInProgress,
+  resolved: Palette.statusResolved,
+  rejected: Palette.statusRejected,
 };
 
 // Format Firestore timestamps
@@ -299,7 +300,7 @@ export default function HomeScreen() {
             styles.status,
             {
               color:
-                statusColors[item.status] || '#64748B',
+                statusColors[item.status] || Palette.textSecondary,
             },
           ]}
         >
@@ -413,14 +414,14 @@ export default function HomeScreen() {
               style={[
                 styles.filterChip,
                 selectedCategory === item &&
-                  styles.activeFilter,
+                styles.activeFilter,
               ]}
             >
               <Text
                 style={[
                   styles.filterText,
                   selectedCategory === item &&
-                    styles.activeFilterText,
+                  styles.activeFilterText,
                 ]}
               >
                 {categoryLabels[item]}
@@ -449,14 +450,14 @@ export default function HomeScreen() {
               style={[
                 styles.filterChip,
                 selectedStatus === item &&
-                  styles.activeFilter,
+                styles.activeFilter,
               ]}
             >
               <Text
                 style={[
                   styles.filterText,
                   selectedStatus === item &&
-                    styles.activeFilterText,
+                  styles.activeFilterText,
                 ]}
               >
                 {statusLabels[item]}
@@ -471,7 +472,7 @@ export default function HomeScreen() {
         <View style={styles.center}>
           <ActivityIndicator
             size="large"
-            color="#3659D9"
+            color={Palette.primary}
           />
 
           <Text style={styles.helperText}>
@@ -503,7 +504,7 @@ export default function HomeScreen() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#3659D9"
+              tintColor={Palette.primary}
             />
           }
           ListEmptyComponent={
@@ -541,7 +542,7 @@ export default function HomeScreen() {
           {/* Inner panel prevents outside-tap closing */}
           <Pressable
             style={styles.notificationPanel}
-            onPress={() => {}}
+            onPress={() => { }}
           >
             {/* Modal heading */}
             <View style={styles.notificationHeader}>
@@ -619,7 +620,7 @@ export default function HomeScreen() {
                     style={[
                       styles.notificationItem,
                       !item.isRead &&
-                        styles.unreadNotification,
+                      styles.unreadNotification,
                     ]}
                     onPress={() =>
                       handleNotificationPress(item)
@@ -665,7 +666,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FC',
+    backgroundColor: Palette.canvas,
     paddingTop: 55,
   },
 
@@ -680,12 +681,12 @@ const styles = StyleSheet.create({
   brand: {
     fontSize: 25,
     fontWeight: '800',
-    color: '#3659D9',
+    color: Palette.primary,
   },
 
   welcome: {
     fontSize: 13,
-    color: '#64748B',
+    color: Palette.textSecondary,
     marginTop: 5,
   },
 
@@ -699,7 +700,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: '#E9EDFF',
+    backgroundColor: Palette.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -732,11 +733,11 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 14,
     borderRadius: 9,
-    backgroundColor: '#E9EDFF',
+    backgroundColor: Palette.primaryLight,
   },
 
   logoutText: {
-    color: '#3659D9',
+    color: Palette.primary,
     fontWeight: '700',
   },
 
@@ -750,17 +751,17 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 23,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.textPrimary,
   },
 
   subtitle: {
     fontSize: 13,
-    color: '#64748B',
+    color: Palette.textSecondary,
     marginTop: 5,
   },
 
   createButton: {
-    backgroundColor: '#3659D9',
+    backgroundColor: Palette.primary,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 10,
@@ -774,7 +775,7 @@ const styles = StyleSheet.create({
   filterHeading: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#64748B',
+    color: Palette.textSecondary,
     marginLeft: 20,
     marginTop: 12,
   },
@@ -794,19 +795,19 @@ const styles = StyleSheet.create({
   filterChip: {
     paddingHorizontal: 15,
     paddingVertical: 9,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Palette.card,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: Palette.cardBorder,
   },
 
   activeFilter: {
-    backgroundColor: '#3659D9',
-    borderColor: '#3659D9',
+    backgroundColor: Palette.primary,
+    borderColor: Palette.primary,
   },
 
   filterText: {
-    color: '#64748B',
+    color: Palette.textSecondary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -822,12 +823,12 @@ const styles = StyleSheet.create({
   },
 
   reportCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Palette.card,
     borderRadius: 15,
     padding: 17,
     marginBottom: 13,
     borderWidth: 1,
-    borderColor: '#E9EDF5',
+    borderColor: Palette.cardBorder,
   },
 
   cardTop: {
@@ -837,7 +838,7 @@ const styles = StyleSheet.create({
   },
 
   category: {
-    color: '#3659D9',
+    color: Palette.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -850,13 +851,13 @@ const styles = StyleSheet.create({
   reportTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#172033',
+    color: Palette.textPrimary,
     marginTop: 12,
   },
 
   description: {
     fontSize: 13,
-    color: '#64748B',
+    color: Palette.textSecondary,
     lineHeight: 20,
     marginTop: 7,
   },
@@ -869,12 +870,12 @@ const styles = StyleSheet.create({
 
   date: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: Palette.textMuted,
   },
 
   viewDetails: {
     fontSize: 12,
-    color: '#3659D9',
+    color: Palette.primary,
     fontWeight: '700',
   },
 
@@ -887,7 +888,7 @@ const styles = StyleSheet.create({
 
   helperText: {
     marginTop: 12,
-    color: '#64748B',
+    color: Palette.textSecondary,
   },
 
   errorText: {
@@ -897,7 +898,7 @@ const styles = StyleSheet.create({
 
   retryButton: {
     marginTop: 15,
-    backgroundColor: '#3659D9',
+    backgroundColor: Palette.primary,
     padding: 12,
     borderRadius: 9,
   },
@@ -916,12 +917,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#172033',
+    color: Palette.textPrimary,
   },
 
   emptyText: {
     fontSize: 13,
-    color: '#64748B',
+    color: Palette.textSecondary,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
@@ -939,7 +940,7 @@ const styles = StyleSheet.create({
   notificationPanel: {
     width: '100%',
     maxHeight: '75%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Palette.card,
     borderRadius: 18,
     padding: 18,
   },
@@ -953,18 +954,18 @@ const styles = StyleSheet.create({
   notificationTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#172033',
+    color: Palette.textPrimary,
   },
 
   notificationSubtitle: {
     fontSize: 12,
-    color: '#64748B',
+    color: Palette.textSecondary,
     marginTop: 4,
   },
 
   closeButton: {
     fontSize: 20,
-    color: '#64748B',
+    color: Palette.textSecondary,
     padding: 5,
   },
 
@@ -975,7 +976,7 @@ const styles = StyleSheet.create({
   },
 
   markAllText: {
-    color: '#3659D9',
+    color: Palette.primary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -987,15 +988,15 @@ const styles = StyleSheet.create({
   notificationItem: {
     padding: 14,
     borderRadius: 11,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: Palette.canvas,
     marginBottom: 9,
     borderWidth: 1,
-    borderColor: '#E9EDF5',
+    borderColor: Palette.cardBorder,
   },
 
   unreadNotification: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#C7D2FE',
+    backgroundColor: Palette.primaryLight,
+    borderColor: '#E8D5E8',
   },
 
   notificationItemTop: {
@@ -1007,7 +1008,7 @@ const styles = StyleSheet.create({
   notificationItemTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#172033',
+    color: Palette.textPrimary,
     flex: 1,
   },
 
@@ -1015,20 +1016,20 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#3659D9',
+    backgroundColor: Palette.primary,
     marginLeft: 8,
   },
 
   notificationMessage: {
     fontSize: 12,
-    color: '#64748B',
+    color: Palette.textSecondary,
     lineHeight: 18,
     marginTop: 6,
   },
 
   notificationDate: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: Palette.textMuted,
     marginTop: 8,
   },
 
